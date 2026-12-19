@@ -322,6 +322,13 @@
             </div>
         </div>
         
+        <div class="signal" style="border-left-color: #3b82f6;">
+            <h3>Markov Prediction</h3>
+            <p><strong>Next state:</strong> <span id="pred-state" style="font-weight:600;">--</span> (<span id="pred-confidence">--</span>% confidence)</p>
+            <div id="pred-top3" style="margin-top:6px;"></div>
+            <p style="margin-top:6px;"><strong>Regime odds:</strong> <span id="pred-regime-probs">--</span></p>
+        </div>
+
         <div class="signal">
             <h3>Growth Deceleration</h3>
             <p>Margin debt is still growing year-over-year, but the rate of growth is slowing down. The second derivative (rate of change of the growth rate) is <span id="second-derivative">-7.8</span>, indicating negative acceleration.</p>
@@ -330,7 +337,7 @@
         
         <div class="signal warning">
             <h3>Elevated Growth Levels</h3>
-            <p>Current year-over-year growth of <span id="current-yoy-inline">36.3</span>% is in the <span id="percentile">90</span>th percentile of all readings since 1997. This means only 10% of historical periods showed higher growth rates.</p>
+            <p>Current year-over-year growth of <span id="current-yoy-inline">36.3</span>% is in the <span id="percentile">90</span>th percentile of all readings since 1997. This means <span id="pct-above">10</span>% of historical periods showed higher growth rates.</p>
             <p>From this percentile level, margin debt growth typically mean-reverts to 10-15% within six months as investors reduce leverage.</p>
         </div>
     </div>
@@ -400,12 +407,12 @@
             
             <div class="reference-item">
                 <h3>Current</h3>
-                <p>36.3% growth = late-cycle. Deceleration active.</p>
+                <p><span id="ref-current-yoy">--</span>% growth = <span id="ref-current-phase">--</span>-cycle.</p>
             </div>
             
             <div class="reference-item">
                 <h3>Data Source</h3>
-                <p>FINRA margin statistics, 1997-2025.</p>
+                <p>FINRA margin statistics, 1997-present.</p>
             </div>
             
             <div class="reference-item">
@@ -435,10 +442,13 @@
                 
                 // Update current metrics display
                 updateMetricsDisplay(metrics);
-                
+
                 // Create a map for quick forecast lookup
                 const forecastMap = new Map(forecastData.map(f => [f.date, f]));
-                
+
+                // Show latest prediction
+                updatePredictionDisplay(forecastData);
+
                 // Render forecast chart
                 renderForecastChart(marginData, forecastMap);
                 
@@ -478,6 +488,14 @@
             if (pctEl && metrics.percentile !== undefined) {
                 pctEl.textContent = metrics.percentile.toFixed(1);
             }
+            const pctAboveEl = document.getElementById('pct-above');
+            if (pctAboveEl && metrics.percentile !== undefined) {
+                pctAboveEl.textContent = (100 - metrics.percentile).toFixed(1);
+            }
+            const refYoy = document.getElementById('ref-current-yoy');
+            if (refYoy) refYoy.textContent = metrics.current_yoy.toFixed(1);
+            const refPhase = document.getElementById('ref-current-phase');
+            if (refPhase) refPhase.textContent = metrics.phase;
             const accelEl = document.getElementById('second-derivative');
             if (accelEl && metrics.second_derivative !== undefined) {
                 accelEl.textContent = metrics.second_derivative.toFixed(1);
@@ -498,6 +516,34 @@
             change3m.className = 'momentum-value ' + (metrics.change_3m > 0.1 ? 'accel' : metrics.change_3m < -0.1 ? 'decel' : 'neutral');
         }
         
+        function updatePredictionDisplay(forecastData) {
+            if (!forecastData || forecastData.length === 0) return;
+            const latest = forecastData[forecastData.length - 1];
+
+            document.getElementById('pred-state').textContent = latest.pred_state;
+            document.getElementById('pred-confidence').textContent = (latest.confidence * 100).toFixed(1);
+
+            // Top 3 predictions
+            const top3El = document.getElementById('pred-top3');
+            let top3Html = '';
+            for (let i = 1; i <= 3; i++) {
+                const st = latest['top' + i + '_state'];
+                const pr = latest['top' + i + '_prob'];
+                if (st && pr > 0) {
+                    top3Html += '<span style="font-size:10px;color:#475569;">' + i + '. ' + st + ': ' + (pr * 100).toFixed(1) + '%</span><br>';
+                }
+            }
+            top3El.innerHTML = top3Html;
+
+            // Regime probabilities
+            const parts = [];
+            if (latest.prob_E > 0) parts.push('E ' + (latest.prob_E * 100).toFixed(0) + '%');
+            if (latest.prob_G > 0) parts.push('G ' + (latest.prob_G * 100).toFixed(0) + '%');
+            if (latest.prob_C > 0) parts.push('C ' + (latest.prob_C * 100).toFixed(0) + '%');
+            if (latest.prob_D > 0) parts.push('D ' + (latest.prob_D * 100).toFixed(0) + '%');
+            document.getElementById('pred-regime-probs').textContent = parts.join(' | ');
+        }
+
         function renderForecastChart(marginData, forecastMap) {
             // Build hover text with predictions
             const hoverText = marginData.map(d => {
