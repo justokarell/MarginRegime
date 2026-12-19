@@ -303,7 +303,7 @@
             <div class="interpretation">
                 <p><strong>Position:</strong> Near the end of a growth phase.</p>
                 <p><strong>Risk:</strong> Elevated. Typically reverts to 10-15% within six months.</p>
-                <p><strong>Outlook:</strong> Decelerating. Top 10% historically.</p>
+                <p><strong>Outlook:</strong> <span id="outlook-text">--</span></p>
             </div>
             
             <div class="momentum-grid">
@@ -323,10 +323,11 @@
         </div>
         
         <div class="signal" style="border-left-color: #3b82f6;">
-            <h3>Markov Prediction</h3>
-            <p><strong>Next state:</strong> <span id="pred-state" style="font-weight:600;">--</span> (<span id="pred-confidence">--</span>% confidence)</p>
-            <div id="pred-top3" style="margin-top:6px;"></div>
-            <p style="margin-top:6px;"><strong>Regime odds:</strong> <span id="pred-regime-probs">--</span></p>
+            <h3>Next Month Forecast</h3>
+            <p id="pred-summary" style="margin-bottom:6px;">--</p>
+            <p style="font-size:11px;color:#475569;margin-bottom:4px;"><strong>Probabilities by state:</strong></p>
+            <div id="pred-top3" style="margin-bottom:6px;"></div>
+            <p style="font-size:11px;color:#475569;"><strong>Regime breakdown:</strong> <span id="pred-regime-probs">--</span></p>
         </div>
 
         <div class="signal">
@@ -351,7 +352,7 @@
     
     <h2>Regime Forecast Analysis</h2>
     
-    <p class="chart-subtitle">Historical YoY growth with regime zones and predicted next states. Hover over any point to see top 5 predicted outcomes and probabilities. Background colors: Green (Expansion), Blue (Growth), Orange (Contraction), Red (Crisis).</p>
+    <p class="chart-subtitle">Blue line: smoothed YoY% growth. Colored dots on the line: the model's predicted regime for the following month. Dot color matches the regime zones (green = Expansion, blue = Growth, orange = Contraction, red = Crisis). Hover for full prediction detail.</p>
     
     <div class="chart-section">
         <div id="forecast-chart" style="height: 520px;"></div>
@@ -492,6 +493,17 @@
             if (pctAboveEl && metrics.percentile !== undefined) {
                 pctAboveEl.textContent = (100 - metrics.percentile).toFixed(1);
             }
+            const outlookEl = document.getElementById('outlook-text');
+            if (outlookEl) {
+                const pct = metrics.percentile;
+                const decel = metrics.status_1m === 'decelerating';
+                let txt = decel ? 'Decelerating.' : 'Accelerating.';
+                if (pct >= 90) txt += ' Top 10% historically.';
+                else if (pct >= 75) txt += ' Top quartile historically.';
+                else if (pct >= 50) txt += ' Above median historically.';
+                else txt += ' Below median historically.';
+                outlookEl.textContent = txt;
+            }
             const refYoy = document.getElementById('ref-current-yoy');
             if (refYoy) refYoy.textContent = metrics.current_yoy.toFixed(1);
             const refPhase = document.getElementById('ref-current-phase');
@@ -520,28 +532,47 @@
             if (!forecastData || forecastData.length === 0) return;
             const latest = forecastData[forecastData.length - 1];
 
-            document.getElementById('pred-state').textContent = latest.pred_state;
-            document.getElementById('pred-confidence').textContent = (latest.confidence * 100).toFixed(1);
+            const stateLabels = {
+                'E_up': 'Expansion, accelerating',
+                'E_down': 'Expansion, decelerating',
+                'E_flat': 'Expansion, steady',
+                'G_up': 'Growth, accelerating',
+                'G_down': 'Growth, decelerating',
+                'G_flat': 'Growth, steady',
+                'C_up': 'Contraction, accelerating',
+                'C_down': 'Contraction, decelerating',
+                'C_flat': 'Contraction, steady',
+                'D_up': 'Crisis, accelerating',
+                'D_down': 'Crisis, decelerating',
+                'D_flat': 'Crisis, steady'
+            };
+            const regimeLabels = { E: 'Expansion', G: 'Growth', C: 'Contraction', D: 'Crisis' };
+            function label(st) { return stateLabels[st] || st; }
 
-            // Top 3 predictions
+            // Summary
+            const conf = (latest.confidence * 100).toFixed(1);
+            const summaryEl = document.getElementById('pred-summary');
+            summaryEl.innerHTML = '<strong>' + label(latest.pred_state) + '</strong> (' + conf + '% probability)';
+
+            // Top 3
             const top3El = document.getElementById('pred-top3');
             let top3Html = '';
             for (let i = 1; i <= 3; i++) {
                 const st = latest['top' + i + '_state'];
                 const pr = latest['top' + i + '_prob'];
                 if (st && pr > 0) {
-                    top3Html += '<span style="font-size:10px;color:#475569;">' + i + '. ' + st + ': ' + (pr * 100).toFixed(1) + '%</span><br>';
+                    top3Html += '<span style="font-size:11px;color:#475569;">' + label(st) + ': ' + (pr * 100).toFixed(1) + '%</span><br>';
                 }
             }
             top3El.innerHTML = top3Html;
 
             // Regime probabilities
             const parts = [];
-            if (latest.prob_E > 0) parts.push('E ' + (latest.prob_E * 100).toFixed(0) + '%');
-            if (latest.prob_G > 0) parts.push('G ' + (latest.prob_G * 100).toFixed(0) + '%');
-            if (latest.prob_C > 0) parts.push('C ' + (latest.prob_C * 100).toFixed(0) + '%');
-            if (latest.prob_D > 0) parts.push('D ' + (latest.prob_D * 100).toFixed(0) + '%');
-            document.getElementById('pred-regime-probs').textContent = parts.join(' | ');
+            ['E','G','C','D'].forEach(function(r) {
+                var p = latest['prob_' + r];
+                if (p > 0) parts.push(regimeLabels[r] + ' ' + (p * 100).toFixed(0) + '%');
+            });
+            document.getElementById('pred-regime-probs').textContent = parts.join(' · ');
         }
 
         function renderForecastChart(marginData, forecastMap) {
@@ -616,7 +647,7 @@
                      showarrow: false, xanchor: 'right', font: {size: 10, color: '#dc2626', family: 'Space Grotesk, sans-serif', weight: 500}}
                 ],
                 title: {
-                    text: 'Margin Debt Regime Analysis - YoY% Growth & Predicted Next Regime', 
+                    text: 'Margin Debt YoY% Growth with Predicted Regime',
                     font: {size: 15, family: 'Space Grotesk, Inter, sans-serif', weight: 600, color: '#0f172a'}
                 },
                 xaxis: {
@@ -662,23 +693,52 @@
                 }
             };
             
-            // Add legend items for regimes with modern colors
+            // Build predicted-regime dot trace
+            const regimeColors = { E: '#10b981', G: '#3b82f6', C: '#f59e0b', D: '#ef4444' };
+            const predDates = [];
+            const predY = [];
+            const predColors = [];
+            const predText = [];
+            marginData.forEach(function(d) {
+                const f = forecastMap.get(d.date);
+                if (f) {
+                    const regime = f.pred_state[0];
+                    predDates.push(d.date);
+                    predY.push(d.yoy_ma);
+                    predColors.push(regimeColors[regime] || '#94a3b8');
+                    predText.push('Predicted: ' + f.pred_state + ' (' + (f.confidence * 100).toFixed(0) + '%)');
+                }
+            });
+
+            const predTrace = {
+                x: predDates,
+                y: predY,
+                type: 'scatter',
+                mode: 'markers',
+                marker: {size: 5, color: predColors, opacity: 0.8},
+                name: 'Predicted regime',
+                hoverinfo: 'skip',
+                showlegend: true
+            };
+
+            // Legend items for regime zones
             const legendTraces = [
                 trace,
-                {x: [null], y: [null], mode: 'markers', 
-                 marker: {size: 12, color: '#10b981', opacity: 0.7, symbol: 'square'}, 
-                 name: 'Expansion (E)', showlegend: true},
-                {x: [null], y: [null], mode: 'markers', 
-                 marker: {size: 12, color: '#3b82f6', opacity: 0.7, symbol: 'square'}, 
-                 name: 'Growth (G)', showlegend: true},
-                {x: [null], y: [null], mode: 'markers', 
-                 marker: {size: 12, color: '#f59e0b', opacity: 0.7, symbol: 'square'}, 
-                 name: 'Contraction (C)', showlegend: true},
-                {x: [null], y: [null], mode: 'markers', 
-                 marker: {size: 12, color: '#ef4444', opacity: 0.7, symbol: 'square'}, 
-                 name: 'Crisis (D)', showlegend: true}
+                predTrace,
+                {x: [null], y: [null], mode: 'markers',
+                 marker: {size: 12, color: '#10b981', opacity: 0.7, symbol: 'square'},
+                 name: 'Expansion zone', showlegend: true},
+                {x: [null], y: [null], mode: 'markers',
+                 marker: {size: 12, color: '#3b82f6', opacity: 0.7, symbol: 'square'},
+                 name: 'Growth zone', showlegend: true},
+                {x: [null], y: [null], mode: 'markers',
+                 marker: {size: 12, color: '#f59e0b', opacity: 0.7, symbol: 'square'},
+                 name: 'Contraction zone', showlegend: true},
+                {x: [null], y: [null], mode: 'markers',
+                 marker: {size: 12, color: '#ef4444', opacity: 0.7, symbol: 'square'},
+                 name: 'Crisis zone', showlegend: true}
             ];
-            
+
             Plotly.newPlot('forecast-chart', legendTraces, layout, {responsive: true, displayModeBar: false});
         }
         
