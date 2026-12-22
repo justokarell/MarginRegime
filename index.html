@@ -27,59 +27,64 @@
         h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
         .subtitle { color: #64748b; font-size: 12px; margin-top: 2px; }
 
-        .state-row {
+        .readout {
             display: grid;
-            grid-template-columns: 1fr auto 1fr;
-            gap: 0;
-            align-items: center;
-            margin-bottom: 24px;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-bottom: 14px;
         }
-
-        .state-card {
+        .card {
             background: #fff;
-            padding: 24px 28px;
+            padding: 20px 22px;
             box-shadow: 0 1px 3px rgba(0,0,0,0.06);
         }
-
-        .state-card .card-label {
+        .card.prediction { border-left: 3px solid #3b82f6; }
+        .card .title-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .card .title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1a1a1a;
+            letter-spacing: -0.01em;
+        }
+        .card .tag {
+            display: inline-block;
+            padding: 3px 10px;
+            background: #eff6ff;
+            color: #2563eb;
             font-size: 11px;
             font-weight: 600;
             text-transform: uppercase;
-            letter-spacing: 0.06em;
-            color: #64748b;
-            margin-bottom: 6px;
+            letter-spacing: 0.05em;
+            border-radius: 3px;
         }
-
-        .state-card .state-name {
+        .card .tag.actual {
+            background: #f1f5f9;
+            color: #64748b;
+        }
+        .card .headline {
             font-size: 26px;
             font-weight: 600;
             letter-spacing: -0.02em;
             line-height: 1.2;
+            color: #1a1a1a;
         }
-
-        .state-card .state-detail {
+        .card .headline .value { font-size: 32px; font-weight: 700; }
+        .card .sub {
             font-size: 13px;
             color: #475569;
-            margin-top: 6px;
+            margin-top: 8px;
+            line-height: 1.5;
         }
-
-        .arrow-col {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 0 16px;
-            font-size: 28px;
+        .accuracy-note {
+            font-size: 12px;
             color: #94a3b8;
-        }
-
-        .pred-card {
-            border-left: 3px solid #3b82f6;
-        }
-
-        .accuracy-line {
-            font-size: 11px;
-            color: #94a3b8;
-            margin-top: 4px;
+            margin-bottom: 20px;
         }
 
         .chart-note {
@@ -208,16 +213,9 @@
 
         @media (max-width: 768px) {
             body { padding: 14px; }
-            .state-row {
-                grid-template-columns: 1fr;
-                gap: 8px;
-            }
-            .arrow-col {
-                transform: rotate(90deg);
-                padding: 4px 0;
-            }
-            .state-card { padding: 18px 20px; }
-            .state-card .state-name { font-size: 22px; }
+            .readout { grid-template-columns: 1fr; }
+            .card { padding: 16px 18px; }
+            .card .headline { font-size: 26px; }
             .state-grid { grid-template-columns: 1fr; }
         }
     </style>
@@ -228,24 +226,27 @@
         <p class="subtitle">Tracking investor leverage via <span class="def" tabindex="0" data-def="FINRA publishes monthly data on the total dollars investors have borrowed from brokers to buy securities.">FINRA margin statistics</span> &middot; Updated <span id="last-updated">--</span></p>
     </header>
 
-    <div class="state-row">
-        <div class="state-card">
-            <div class="card-label"><span class="def" tabindex="0" data-def="The regime and momentum classification for the most recent month of data.">Current State</span></div>
-            <div class="state-name" id="current-state">--</div>
-            <div class="state-detail" id="current-detail">--</div>
+    <div class="readout">
+        <div class="card">
+            <div class="title-row">
+                <div class="title" id="current-title">--</div>
+                <span class="tag actual">Actual</span>
+            </div>
+            <div class="headline" id="current-headline">--</div>
+            <div class="sub" id="current-sub">--</div>
         </div>
-
-        <div class="arrow-col">&rarr;</div>
-
-        <div class="state-card pred-card">
-            <div class="card-label"><span class="def" tabindex="0" data-def="The most probable regime for next month, based on historical transition frequencies from the current state.">Predicted Next Month</span></div>
-            <div class="state-name" id="pred-state">--</div>
-            <div class="state-detail" id="pred-detail">--</div>
-            <div class="accuracy-line"><span class="def" tabindex="0" data-def="In a backtest from 1998 to 2024, the model correctly predicted which of the four regimes would come next 89% of the time (289 out of 324 months).">89% regime accuracy</span> across 324 months of backtesting</div>
+        <div class="card prediction">
+            <div class="title-row">
+                <div class="title" id="pred-title">--</div>
+                <span class="tag">Predicted</span>
+            </div>
+            <div class="headline" id="pred-headline">--</div>
+            <div class="sub" id="pred-sub">--</div>
         </div>
     </div>
+    <p class="accuracy-note">Model predicts next month's regime correctly <span class="def" tabindex="0" data-def="In a backtest from 1998 to 2024, the model correctly predicted which of the four regimes would come next 89% of the time (289 out of 324 months).">89% of the time</span> across 324 months of backtesting.</p>
 
-    <p class="chart-note">Blue line: <span class="def" tabindex="0" data-def="3-month moving average of the year-over-year percentage change in total margin debt.">smoothed year-over-year growth rate</span>. Dashed line: the model's predicted <span class="def" tabindex="0" data-def="One of four categories: Expansion (YoY ≥ 30%), Growth (0-30%), Contraction (0 to -30%), Crisis (< -30%).">regime</span> for the following month (green = correct, red = wrong). Colored bands mark expansion (&gt;30%), growth (0-30%), contraction (0 to -30%), and crisis (&lt;-30%).</p>
+    <p class="chart-note">Blue line: <span class="def" tabindex="0" data-def="3-month moving average of the year-over-year percentage change in total margin debt.">smoothed year-over-year growth rate</span>. Colored bands mark expansion (&gt;30%), growth (0-30%), contraction (0 to -30%), and crisis (&lt;-30%). Dashed lines mark the 30% thresholds. Hover over any month to see the model's prediction for the following month.</p>
 
     <div id="forecast-chart" style="height: 500px; margin-bottom: 16px;"></div>
 
@@ -338,7 +339,7 @@ Prediction = argmax_j P(S(t+1) = j | S(t) = i)</div>
                 var metrics = await responses[2].json();
 
                 updateCurrentState(marginData, metrics);
-                updatePrediction(forecastData);
+                updatePrediction(forecastData, marginData);
                 var forecastMap = new Map(forecastData.map(function(f) { return [f.date, f]; }));
                 renderChart(marginData, forecastMap);
             } catch (error) {
@@ -349,59 +350,77 @@ Prediction = argmax_j P(S(t+1) = j | S(t) = i)</div>
         }
 
         function updateCurrentState(marginData, metrics) {
-            // Date
-            if (metrics.date) {
-                var parts = metrics.date.split('-').map(Number);
-                var d = new Date(parts[0], (parts[1] || 1) - 1, 1);
-                document.getElementById('last-updated').textContent =
-                    d.toLocaleString('en-US', { month: 'long', year: 'numeric' });
-            }
-
-            // Current state from the last row of margin data
             var last = marginData[marginData.length - 1];
-            var stateNames = {
-                'E_up': 'Expansion', 'E_down': 'Expansion', 'E_flat': 'Expansion',
-                'G_up': 'Growth', 'G_down': 'Growth', 'G_flat': 'Growth',
-                'C_up': 'Contraction', 'C_down': 'Contraction', 'C_flat': 'Contraction',
-                'D_up': 'Crisis', 'D_down': 'Crisis', 'D_flat': 'Crisis'
-            };
-            var momentumNames = {
-                'E_up': 'Accelerating', 'E_down': 'Decelerating', 'E_flat': 'Steady',
-                'G_up': 'Accelerating', 'G_down': 'Decelerating', 'G_flat': 'Steady',
-                'C_up': 'Improving', 'C_down': 'Worsening', 'C_flat': 'Steady',
-                'D_up': 'Recovering', 'D_down': 'Deepening', 'D_flat': 'Steady'
-            };
+            var prev = marginData[marginData.length - 2];
 
-            var regime = stateNames[last.state] || last.state;
-            var momentum = momentumNames[last.state] || '';
+            var parts = last.date.split('-').map(Number);
+            var currentDate = new Date(parts[0], (parts[1] || 1) - 1, 1);
+            var currentMonthShort = currentDate.toLocaleString('en-US', { month: 'short', year: 'numeric' });
+            document.getElementById('last-updated').textContent =
+                currentDate.toLocaleString('en-US', { month: 'long', year: 'numeric' });
 
-            document.getElementById('current-state').textContent = regime;
+            document.getElementById('current-title').textContent = currentMonthShort;
 
-            var yoy = metrics.current_yoy;
+            var yoy = last.yoy_ma;
             var sign = yoy > 0 ? '+' : '';
-            document.getElementById('current-detail').textContent =
-                sign + yoy.toFixed(1) + '% YoY' + (momentum ? ', ' + momentum.toLowerCase() : '');
+            document.getElementById('current-headline').innerHTML =
+                '<span class="value">' + sign + yoy.toFixed(1) + '%</span> YoY';
+
+            var subText = '';
+            if (prev && prev.yoy_ma !== undefined) {
+                var prevParts = prev.date.split('-').map(Number);
+                var prevDate = new Date(prevParts[0], (prevParts[1] || 1) - 1, 1);
+                var prevMonth = prevDate.toLocaleString('en-US', { month: 'short' });
+                var prevSign = prev.yoy_ma > 0 ? '+' : '';
+                var direction = yoy >= prev.yoy_ma ? 'Up from' : 'Down from';
+                subText = direction + ' ' + prevSign + prev.yoy_ma.toFixed(1) + '% in ' + prevMonth;
+            }
+            document.getElementById('current-sub').textContent = subText;
         }
 
-        function updatePrediction(forecastData) {
+        function updatePrediction(forecastData, marginData) {
             if (!forecastData || forecastData.length === 0) return;
             var latest = forecastData[forecastData.length - 1];
+            var currentStateObj = marginData[marginData.length - 1];
+            var currentState = currentStateObj.state;
+            var currentYoy = currentStateObj.yoy_ma;
 
-            var regimeNames = { E: 'Expansion', G: 'Growth', C: 'Contraction', D: 'Crisis' };
-            var momentumWords = {
-                'E_up': 'accelerating', 'E_down': 'decelerating', 'E_flat': 'steady',
-                'G_up': 'accelerating', 'G_down': 'decelerating', 'G_flat': 'steady',
-                'C_up': 'improving', 'C_down': 'worsening', 'C_flat': 'steady',
-                'D_up': 'recovering', 'D_down': 'deepening', 'D_flat': 'steady'
+            // The forecast's date is the month FROM which the prediction was made,
+            // so the predicted month is one later.
+            var parts = latest.date.split('-').map(Number);
+            var fromDate = new Date(parts[0], (parts[1] || 1) - 1, 1);
+            var nextDate = new Date(fromDate.getFullYear(), fromDate.getMonth() + 1, 1);
+            var predMonthShort = nextDate.toLocaleString('en-US', { month: 'short', year: 'numeric' });
+
+            var bandPhrases = {
+                'E': '30%+ increase',
+                'G': '0-30% increase',
+                'C': '0-30% decrease',
+                'D': '30%+ decrease'
             };
 
-            var predRegime = regimeNames[latest.pred_state[0]] || latest.pred_state;
-            var predMomentum = momentumWords[latest.pred_state] || '';
+            var predRegimeCode = latest.pred_state[0];
+            var bandPhrase = bandPhrases[predRegimeCode] || latest.pred_state;
             var conf = (latest.confidence * 100).toFixed(0);
 
-            document.getElementById('pred-state').textContent = predRegime;
-            document.getElementById('pred-detail').textContent =
-                conf + '% probability' + (predMomentum ? ', ' + predMomentum : '');
+            var dYoys = [];
+            for (var i = 0; i < marginData.length - 1; i++) {
+                if (marginData[i].state === currentState && marginData[i+1].state === latest.pred_state) {
+                    dYoys.push(marginData[i+1].yoy_ma - marginData[i].yoy_ma);
+                }
+            }
+            var expectedYoy = currentYoy;
+            if (dYoys.length > 0) {
+                var meanDYoy = dYoys.reduce(function(a, b) { return a + b; }, 0) / dYoys.length;
+                expectedYoy = currentYoy + meanDYoy;
+            }
+            var sign = expectedYoy > 0 ? '+' : '';
+
+            document.getElementById('pred-title').textContent = predMonthShort;
+            document.getElementById('pred-headline').innerHTML =
+                '<span class="value">' + sign + expectedYoy.toFixed(1) + '%</span> YoY';
+            document.getElementById('pred-sub').textContent =
+                conf + '% chance of a ' + bandPhrase;
         }
 
         function renderChart(marginData, forecastMap) {
@@ -435,17 +454,17 @@ Prediction = argmax_j P(S(t+1) = j | S(t) = i)</div>
                     { type: 'rect', x0: dates[0], x1: dates[dates.length-1], y0: -100, y1: -30,
                       fillcolor: '#ef4444', opacity: 0.07, line: { width: 0 }, layer: 'below' },
                     { type: 'line', x0: dates[0], x1: dates[dates.length-1], y0: 30, y1: 30,
-                      line: { dash: 'dash', color: '#10b981', width: 1.5 } },
+                      line: { dash: 'dash', color: '#94a3b8', width: 1 } },
                     { type: 'line', x0: dates[0], x1: dates[dates.length-1], y0: 0, y1: 0,
                       line: { dash: 'solid', color: '#94a3b8', width: 1 } },
                     { type: 'line', x0: dates[0], x1: dates[dates.length-1], y0: -30, y1: -30,
-                      line: { dash: 'dash', color: '#ef4444', width: 1.5 } }
+                      line: { dash: 'dash', color: '#94a3b8', width: 1 } }
                 ],
                 annotations: [
-                    { x: dates[dates.length - 6], y: 34, text: 'Expansion',
-                      showarrow: false, xanchor: 'right', font: { size: 10, color: '#059669', family: 'Space Grotesk' } },
-                    { x: dates[dates.length - 6], y: -34, text: 'Crisis',
-                      showarrow: false, xanchor: 'right', font: { size: 10, color: '#dc2626', family: 'Space Grotesk' } }
+                    { x: dates[dates.length - 6], y: 34, text: 'Expansion (30%+)',
+                      showarrow: false, xanchor: 'right', font: { size: 10, color: '#64748b', family: 'Space Grotesk' } },
+                    { x: dates[dates.length - 6], y: -34, text: 'Crisis (-30%)',
+                      showarrow: false, xanchor: 'right', font: { size: 10, color: '#64748b', family: 'Space Grotesk' } }
                 ],
                 xaxis: {
                     showgrid: false, showline: true,
@@ -476,49 +495,7 @@ Prediction = argmax_j P(S(t+1) = j | S(t) = i)</div>
                 }
             };
 
-            // Prediction stepped line (green/red for correct/wrong)
-            var regimeMid = { E: 50, G: 15, C: -15, D: -50 };
-            var predPoints = [];
-            marginData.forEach(function(d, i) {
-                var f = forecastMap.get(d.date);
-                if (f) {
-                    var predR = f.pred_state[0];
-                    var y = regimeMid[predR] !== undefined ? regimeMid[predR] : 0;
-                    var correct = null;
-                    if (i + 1 < marginData.length) {
-                        correct = (predR === marginData[i + 1].state[0]);
-                    }
-                    predPoints.push({ date: d.date, y: y, correct: correct });
-                }
-            });
-
-            var segments = [], seg = null;
-            predPoints.forEach(function(p) {
-                var ok = p.correct !== false;
-                if (!seg || seg.correct !== ok) {
-                    if (seg) { seg.dates.push(p.date); seg.ys.push(p.y); }
-                    seg = { dates: [p.date], ys: [p.y], correct: ok };
-                    segments.push(seg);
-                } else {
-                    seg.dates.push(p.date); seg.ys.push(p.y);
-                }
-            });
-
-            var shownG = false, shownR = false;
-            var predTraces = segments.map(function(s) {
-                var first = s.correct ? !shownG : !shownR;
-                if (s.correct) shownG = true; else shownR = true;
-                return {
-                    x: s.dates, y: s.ys,
-                    type: 'scatter', mode: 'lines',
-                    line: { color: s.correct ? '#22c55e' : '#ef4444', width: 2, shape: 'hv', dash: 'dash' },
-                    name: s.correct ? 'Prediction (correct)' : 'Prediction (wrong)',
-                    legendgroup: s.correct ? 'pred_ok' : 'pred_miss',
-                    showlegend: first, hoverinfo: 'skip'
-                };
-            });
-
-            Plotly.newPlot('forecast-chart', [trace].concat(predTraces), layout, { responsive: true, displayModeBar: false });
+            Plotly.newPlot('forecast-chart', [trace], layout, { responsive: true, displayModeBar: false });
         }
 
         window.addEventListener('load', loadData);
